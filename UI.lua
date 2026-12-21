@@ -202,6 +202,33 @@ function UI:CreateMenuPage(parent)
 		self.slotButtons[i] = b
 		self.slotDeletes[i] = del
 	end
+
+	local discordUrl = "https://discord.gg/AEk2pJT7ES"
+	local discordBox = CreateFrame("EditBox", "MurlocRPGDiscordBox", p, "InputBoxTemplate")
+	discordBox:SetSize(220, 20)
+	discordBox:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -12, 12)
+	discordBox:SetAutoFocus(false)
+	discordBox:SetText(discordUrl)
+	if discordBox.SetCursorPosition then discordBox:SetCursorPosition(0) end
+	discordBox:SetScript("OnTextChanged", function(sel, userInput)
+		if userInput then
+			sel:SetText(discordUrl)
+			sel:HighlightText()
+		end
+	end)
+	discordBox:SetScript("OnEditFocusGained", function(sel)
+		sel:SetText(discordUrl)
+		sel:HighlightText()
+	end)
+	discordBox:SetScript("OnEditFocusLost", function(sel)
+		if sel:GetText() ~= discordUrl then sel:SetText(discordUrl) end
+		sel:HighlightText(0, 0)
+	end)
+	discordBox:SetScript("OnEscapePressed", function(sel) sel:ClearFocus() end)
+	discordBox:SetScript("OnEnterPressed", function(sel) sel:ClearFocus() end)
+	local discordLabel = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	discordLabel:SetPoint("RIGHT", discordBox, "LEFT", -8, 0)
+	discordLabel:SetText("Discord")
 end
 
 function UI:RefreshMenu()

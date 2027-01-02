@@ -76,7 +76,10 @@ function UI:Create()
 	f:RegisterForDrag("LeftButton")
 	f:SetScript("OnDragStart", f.StartMoving)
 	f:SetScript("OnDragStop", f.StopMovingOrSizing)
-	f:SetScript("OnHide", function() UI:HideWindows() end)
+	f:SetScript("OnHide", function()
+		if UI.langPopup then UI.langPopup:Hide() end
+		UI:HideWindows()
+	end)
 	f:Hide()
 	ns.Fill(f, 0.04, 0.09, 0.08, 0.96)
 	ns.Border(f, 0.25, 0.55, 0.45, 1)
@@ -91,6 +94,7 @@ function UI:Create()
 	self.titleText:SetText(format("%s  |cff9ad8ff%s|r", ns:Trans("LID_TITLE"), ns.AddonVersion()))
 	local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
 	close:SetPoint("TOPRIGHT", -3, -3)
+	self:CreateLanguageButton(f)
 	local area = CreateFrame("Frame", nil, f)
 	area:SetPoint("TOPLEFT", 8, -34)
 	area:SetSize(704, 678)
@@ -190,6 +194,7 @@ function UI:CreateMenuPage(parent)
 	local sub = p:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	sub:SetPoint("TOP", logo, "BOTTOM", 0, 4)
 	sub:SetText(ns:Trans("LID_SUBTITLE"))
+	self.menuSubtitle = sub
 	self.slotButtons = {}
 	self.slotDeletes = {}
 	for i = 1, ns.SAVE_SLOTS do
@@ -1405,6 +1410,95 @@ function UI:CreateMinimapIcon()
 		vTT = {{format("|T%s:16:16:0:0|t ", ns:GetAddonIcon()) .. ns:Trans("LID_TITLE"),ns.AddonVersion()}, {ns:Trans("LID_LEFTCLICK"), ns:Trans("LID_MINIMAP_TIP")},},
 		funcL = function() UI:Toggle() end,
 	})
+end
+
+function UI:CreateLanguageButton(parent)
+	local languages = ns.LANGUAGES or {}
+	if #languages == 0 then return end
+	local btn = ns.MakeButton(parent, 128, 22, ns:GetLanguageName(), nil, function()
+		if self.langPopup:IsShown() then
+			self.langPopup:Hide()
+		else
+			self:RefreshLanguagePopup()
+			self.langPopup:Show()
+		end
+	end)
+	btn:SetPoint("TOPLEFT", 8, -6)
+	btn:SetFrameLevel(parent:GetFrameLevel() + 25)
+	ns.Tooltip(btn, ns:Trans("LID_LANGUAGE"))
+	self.langButton = btn
+	local popup = CreateFrame("Frame", nil, UIParent)
+	popup:SetFrameStrata("FULLSCREEN_DIALOG")
+	popup:SetToplevel(true)
+	if popup.SetClampedToScreen then popup:SetClampedToScreen(true) end
+	popup:SetWidth(182)
+	popup:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -2)
+	popup:Hide()
+	ns.Fill(popup, 0.04, 0.09, 0.08, 0.98)
+	ns.Border(popup, 0.25, 0.55, 0.45, 1)
+	local itemH = 22
+	popup.buttons = {}
+	for i, info in ipairs(languages) do
+		local langName, langCode = info[1], info[2]
+		local row = CreateFrame("Button", nil, popup)
+		row:SetHeight(itemH)
+		row:SetPoint("TOPLEFT", popup, "TOPLEFT", 2, -(2 + (i - 1) * itemH))
+		row:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -2, -(2 + (i - 1) * itemH))
+		row.langCode = langCode
+		row.selBg = row:CreateTexture(nil, "BACKGROUND")
+		row.selBg:SetAllPoints(row)
+		row.selBg:SetColorTexture(0.16, 0.42, 0.34, 0.85)
+		row.selBg:Hide()
+		row.hl = row:CreateTexture(nil, "HIGHLIGHT")
+		row.hl:SetAllPoints(row)
+		row.hl:SetColorTexture(0.22, 0.52, 0.42, 0.45)
+		row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		row.label:SetPoint("LEFT", 8, 0)
+		row.label:SetPoint("RIGHT", -8, 0)
+		row.label:SetJustifyH("LEFT")
+		row.label:SetWordWrap(false)
+		row.label:SetText(format("%s (%s)", langName, langCode))
+		row:SetScript("OnClick", function(sel)
+			popup:Hide()
+			ns:SetLanguage(sel.langCode)
+		end)
+		popup.buttons[i] = row
+	end
+
+	popup:SetHeight(#popup.buttons * itemH + 4)
+	self.langPopup = popup
+end
+
+function UI:RefreshLanguagePopup()
+	if not self.langPopup then return end
+	local cur = ns:GetLanguage()
+	for _, row in ipairs(self.langPopup.buttons) do
+		SetShown(row.selBg, row.langCode == cur)
+	end
+end
+
+function UI:RefreshLanguage()
+	if self.langButton then
+		self.langButton:SetText(ns:GetLanguageName())
+		ns.Tooltip(self.langButton, ns:Trans("LID_LANGUAGE"))
+	end
+
+	if self.langPopup and self.langPopup:IsShown() then self:RefreshLanguagePopup() end
+	if self.titleText then self.titleText:SetText(format("%s  |cff9ad8ff%s|r", ns:Trans("LID_TITLE"), ns.AddonVersion())) end
+	if self.menuSubtitle then self.menuSubtitle:SetText(ns:Trans("LID_SUBTITLE")) end
+	if self.slotDeletes then
+		for _, del in ipairs(self.slotDeletes) do
+			ns.Tooltip(del, ns:Trans("LID_DELETE_SAVE"), ns:Trans("LID_DELETE_SAVE_TIP"))
+		end
+	end
+
+	if self.current == "menu" then
+		self:RefreshMenu()
+	elseif self.current == "class" then
+		self:RefreshClassPage()
+	elseif self.current == "world" then
+		self:Refresh()
+	end
 end
 
 function UI:Toggle()

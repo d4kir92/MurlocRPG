@@ -32,6 +32,13 @@ function G:Init()
 	if MurlocRPGGlobalDB.uiScale == nil and MurlocRPGDB.uiScale ~= nil then MurlocRPGGlobalDB.uiScale = MurlocRPGDB.uiScale end
 	MurlocRPGDB.uiScale = nil
 	if MurlocRPGGlobalDB.minimapButton == nil then MurlocRPGGlobalDB.minimapButton = true end
+	ns:InitLanguage({
+		getDB = function() return MurlocRPGGlobalDB end,
+		key = "LANGUAGE",
+		onChange = function()
+			if ns.UI and ns.UI.RefreshLanguage then ns.UI:RefreshLanguage() end
+		end
+	})
 	UpgradeDB()
 	MurlocRPGDB.version = SAVE_VERSION
 	if type(MurlocRPGDB.slots) ~= "table" then MurlocRPGDB.slots = {} end
